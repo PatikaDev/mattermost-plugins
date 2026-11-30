@@ -110,3 +110,32 @@ export function unreadPosts(posts: Post[], lastViewedAt: number, me: string, col
         filter((p) => p.create_at > lastViewedAt && p.user_id !== me && !p.delete_at && !p.type?.startsWith('system_') && !(collapsedThreads && p.root_id)).
         sort((a, b) => a.create_at - b.create_at);
 }
+
+// A followed thread with unread replies, as GET /users/{id}/teams/{id}/threads returns it.
+export type Thread = {
+    id: string; // the root post's id
+    reply_count: number;
+    last_reply_at: number;
+    last_viewed_at: number;
+    unread_replies: number;
+    unread_mentions: number;
+    post: Post; // the root post
+};
+
+// A key that changes whenever a thread gets new replies or is read.
+export function threadKey(t: Thread): string {
+    return `${t.last_viewed_at}:${t.last_reply_at}:${t.unread_replies}:${t.unread_mentions}`;
+}
+
+// A thread's unread replies, oldest first: newer than when you last viewed the thread, not
+// yours, not deleted or system messages.
+export function unreadReplies(posts: Post[], thread: Pick<Thread, 'id' | 'last_viewed_at'>, me: string): Post[] {
+    return posts.
+        filter((p) => p.root_id === thread.id && p.create_at > thread.last_viewed_at && p.user_id !== me && !p.delete_at && !p.type?.startsWith('system_')).
+        sort((a, b) => a.create_at - b.create_at);
+}
+
+// Threads you were mentioned in first, then the most recent replies.
+export function sortThreads(threads: Thread[]): Thread[] {
+    return [...threads].sort((a, b) => (Number(b.unread_mentions > 0) - Number(a.unread_mentions > 0)) || (b.last_reply_at - a.last_reply_at));
+}

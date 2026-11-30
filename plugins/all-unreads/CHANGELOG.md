@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-11-30
+
+### Added
+- **Unread threads** in the panel: each followed thread with new replies, in channels and
+  direct or group messages, shows its root post and unread replies, mentions first. Reading
+  them here doesn't mark the thread read; **Mark as read** does, and **Open** goes to the
+  thread in the Threads view. Up to 25 threads, with a link to the Threads view for the rest.
+  Replaces the one-line unread threads summary.
+
+### Changed
+- Verified on Mattermost 11.7 and 12.1.
+
 ## [1.0.0] — 2026-10-19
 
 ### Added

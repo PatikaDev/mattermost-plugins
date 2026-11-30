@@ -17,7 +17,13 @@ async function setup(page: Page, browser: Browser, names: string[]) {
     return {me, member, channels};
 }
 
-const post = (page: Page, channelId: string, message: string) => api(page, 'POST', '/posts', {channel_id: channelId, message});
+const post = (page: Page, channelId: string, message: string, rootId = '') => api(page, 'POST', '/posts', {channel_id: channelId, message, root_id: rootId});
+
+// The admin's own view of a thread, straight from the server.
+async function threadState(page: Page, rootId: string) {
+    const team = await api(page, 'GET', `/teams/name/${TEAM}`);
+    return api(page, 'GET', `/users/me/teams/${team.id}/threads/${rootId}`);
+}
 
 async function openPanel(page: Page) {
     await page.getByRole('button', {name: /All unreads/}).first().click();
@@ -90,5 +96,64 @@ test.describe('All unreads', () => {
         await expect(page.locator('.post-message__text').filter({hasText: text}).first()).toBeVisible();
         await expect(page).toHaveURL(new RegExp(channels.live.name));
         await expect(group).toHaveCount(0, {timeout: 20_000}); // reading the channel clears it
+    });
+
+    test('unread thread replies can be read in the panel without marking the thread read', async ({page, browser}) => {
+        const {member, channels} = await setup(page, browser, ['talk']);
+        const root = await post(page, channels.talk.id, `Plan for the launch ${Date.now()}`); // the admin follows it
+        await post(member.page, channels.talk.id, 'First thought on the plan', root.id);
+        await post(member.page, channels.talk.id, 'Second thought on the plan', root.id);
+        await member.context.close();
+
+        await page.reload();
+        await expect(page.locator('#post_textbox')).toBeVisible();
+        const panel = await openPanel(page);
+        const thread = panel.getByRole('region', {name: `Thread by admin in ~${channels.talk.display_name}`});
+        await expect(thread).toContainText(root.message);
+        await expect(thread).toContainText('First thought on the plan');
+        await expect(thread).toContainText('Second thought on the plan');
+        await expect(thread.locator('.au-pill').last()).toHaveText('2 new replies');
+
+        // Seeing the replies here changes nothing on the server.
+        await page.waitForTimeout(3000);
+        expect((await threadState(page, root.id)).unread_replies).toBe(2);
+
+        await thread.getByRole('button', {name: 'Mark as read'}).click();
+        await expect(thread).toHaveCount(0);
+        await waitFor(async () => (await threadState(page, root.id)).unread_replies === 0, 20_000);
+    });
+
+    test('a new thread reply shows up while the panel is open, and Open goes to the thread', async ({page, browser}) => {
+        const {member, channels} = await setup(page, browser, ['chat']);
+        const root = await post(page, channels.chat.id, `Question for the team ${Date.now()}`);
+        const panel = await openPanel(page);
+
+        const text = `Live reply ${Date.now()}`;
+        await post(member.page, channels.chat.id, text, root.id);
+        await member.context.close();
+
+        const thread = panel.getByRole('region', {name: `Thread by admin in ~${channels.chat.display_name}`});
+        await expect(thread).toContainText(text, {timeout: 20_000});
+
+        await thread.getByRole('button', {name: 'Open'}).click();
+        await expect(page).toHaveURL(new RegExp(`/threads/${root.id}`));
+        await waitFor(async () => (await threadState(page, root.id)).unread_replies === 0, 20_000); // opening it reads it
+    });
+
+    test('threads in direct messages are listed too', async ({page, browser}) => {
+        const {me, member} = await setup(page, browser, []);
+        const dm = await api(page, 'POST', '/channels/direct', [me.id, member.me.id]);
+        const root = await post(page, dm.id, `Private question ${Date.now()}`);
+        await post(member.page, dm.id, 'Answer in the DM thread', root.id);
+        await member.context.close();
+
+        await page.reload();
+        await expect(page.locator('#post_textbox')).toBeVisible();
+        const panel = await openPanel(page);
+        const thread = panel.getByRole('region', {name: 'Thread by admin in @member'});
+        await expect(thread).toContainText('Answer in the DM thread');
+        await thread.getByRole('button', {name: 'Mark as read'}).click();
+        await expect(thread).toHaveCount(0);
+        await waitFor(async () => (await threadState(page, root.id)).unread_replies === 0, 20_000);
     });
 });

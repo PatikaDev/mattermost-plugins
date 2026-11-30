@@ -19,8 +19,13 @@ read, channel by channel or all at once. Like Slack's **All Unreads**.
 - **Open** jumps to the first unread message (which also marks the channel read, as usual);
   **Mark as read** clears one channel; **Mark all as read** clears everything after a quick
   "are you sure?".
-- **Unread threads** (with collapsed reply threads on) appear as one line with a shortcut to the
-  Threads view, where Mattermost already lets you read and mark them.
+- **Unread threads** (with collapsed reply threads on), in channels and direct messages: each
+  followed thread with new replies shows its root post and the unread replies, with **Open** and
+  **Mark as read**. Reading a thread here leaves it unread, so it doesn't drop out of the
+  Threads view before you're done with it; only **Mark as read** (or opening the thread in
+  Mattermost, which always marks it read) clears it. Up to 25 threads are listed, mentions
+  first, with a link to the Threads view for the rest. **Mark all as read** still covers
+  channels only.
 - **Live**: new messages appear in the panel as they arrive, and channels you read elsewhere drop
   out on their own.
 - **Exactly what the sidebar shows**: unread counts use the same rules as Mattermost's sidebar —
@@ -29,7 +34,7 @@ read, channel by channel or all at once. Like Slack's **All Unreads**.
 
 ## Install
 
-Requires Mattermost **10.11** or later. Tested on **11.7** and **12.0** with the same build.
+Requires Mattermost **10.11** or later. Tested on **11.7**, **12.0** and **12.1** with the same build.
 
 1. Download `dev.patika.all-unreads-<version>.tar.gz` from the
    [latest all-unreads release](https://github.com/PatikaDev/mattermost-plugins/releases?q=all-unreads&expanded=true)

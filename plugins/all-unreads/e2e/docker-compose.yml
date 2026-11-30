@@ -27,3 +27,4 @@ services:
       MM_PLUGINSETTINGS_ENABLE: "true"
       MM_PLUGINSETTINGS_ENABLEUPLOADS: "true"
       MM_TEAMSETTINGS_ENABLEOPENSERVER: "true"
+      MM_SERVICESETTINGS_COLLAPSEDTHREADS: always_on # as on team.patika.dev; the Threads tests need it

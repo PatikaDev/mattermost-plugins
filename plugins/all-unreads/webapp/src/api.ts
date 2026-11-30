@@ -1,7 +1,7 @@
 // Copyright (c) 2026-present Patika. All Rights Reserved.
 // See LICENSE for license information.
 
-import type {Post} from './unreads';
+import type {Post, Thread} from './unreads';
 
 export type User = {id: string; username: string; first_name?: string; last_name?: string; nickname?: string; last_picture_update?: number};
 
@@ -42,6 +42,21 @@ export async function recentPosts(channelId: string, perPage = 30): Promise<Post
 
 // Marks channels as read in one call (the same endpoint as the sidebar's "Mark as read").
 export const markRead = (channelIds: string[]) => call<unknown>('POST', '/api/v4/channels/members/me/mark_read', channelIds);
+
+// Your followed threads with unread replies in a team (direct and group messages included).
+// Reading them doesn't mark anything as read.
+export const unreadThreads = (userId: string, teamId: string, perPage: number) =>
+    call<{threads?: Thread[]; total_unread_threads?: number}>('GET', `/api/v4/users/${userId}/teams/${teamId}/threads?unread=true&per_page=${perPage}`);
+
+// Every post in a thread, root included. Unlike opening the thread, this doesn't mark it read.
+export async function threadPosts(rootId: string): Promise<Post[]> {
+    const res = await call<{order: string[]; posts: Record<string, Post>}>('GET', `/api/v4/posts/${rootId}/thread`);
+    return (res?.order || []).map((id) => res.posts[id]).filter(Boolean);
+}
+
+// Marks a thread read up to `at` (the same call the Threads view makes when you open one).
+export const markThreadRead = (userId: string, teamId: string, threadId: string, at: number) =>
+    call<unknown>('PUT', `/api/v4/users/${userId}/teams/${teamId}/threads/${threadId}/read/${at}`);
 
 export const usersByIds = (ids: string[]) => call<User[]>('POST', '/api/v4/users/ids', ids);
 

@@ -7,7 +7,7 @@
 import {useEffect, useState} from 'react';
 import type {Store} from 'redux';
 
-import {collapsedThreadsOn, computeUnreads, type UnreadChannel} from './unreads';
+import {collapsedThreadsOn, computeUnreads, type Channel, type UnreadChannel} from './unreads';
 
 let store: Store<any> | null = null;
 
@@ -23,6 +23,14 @@ const s = () => store?.getState();
 
 export function currentUserId(): string {
     return s()?.entities.users.currentUserId || '';
+}
+
+export function currentTeamId(): string {
+    return s()?.entities.teams.currentTeamId || '';
+}
+
+export function channelById(channelId: string): Channel | undefined {
+    return s()?.entities.channels.channels[channelId];
 }
 
 export function currentTeamName(): string {
@@ -43,12 +51,22 @@ export function profile(userId: string) {
     return s()?.entities.users.profiles[userId];
 }
 
-export type Snapshot = {unreads: UnreadChannel[]; unreadThreads: number; threadMentions: number};
+// threadsKey changes whenever a followed thread gets new replies or is read (Mattermost updates
+// its thread counts and entries from websocket events), so the thread list is reloaded only then.
+export type Snapshot = {unreads: UnreadChannel[]; unreadThreads: number; threadMentions: number; threadsKey: string};
+
+function threadsKey(st: any, teamId: string, counts?: {total_unread_threads?: number; total_unread_mentions?: number}): string {
+    const entries = Object.values<any>(st.entities.threads?.threads || {}).
+        filter((t) => t.unread_replies > 0 || t.unread_mentions > 0).
+        map((t) => `${t.id}:${t.last_reply_at}:${t.last_viewed_at}:${t.unread_replies}`).
+        sort();
+    return [teamId, counts?.total_unread_threads || 0, counts?.total_unread_mentions || 0, ...entries].join('|');
+}
 
 function snapshot(): Snapshot {
     const st = s();
     if (!st) {
-        return {unreads: [], unreadThreads: 0, threadMentions: 0};
+        return {unreads: [], unreadThreads: 0, threadMentions: 0, threadsKey: ''};
     }
     const teamId = st.entities.teams.currentTeamId;
     const crt = collapsedThreads();
@@ -64,6 +82,7 @@ function snapshot(): Snapshot {
         }),
         unreadThreads: threadCounts?.total_unread_threads || 0,
         threadMentions: threadCounts?.total_unread_mentions || 0,
+        threadsKey: crt ? threadsKey(st, teamId, threadCounts) : '',
     };
 }
 

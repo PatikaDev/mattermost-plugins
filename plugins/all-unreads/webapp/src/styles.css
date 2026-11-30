@@ -222,3 +222,13 @@
     margin-bottom: 8px;
     font-size: 32px;
 }
+
+/* A thread's root post: context for the unread replies below it. */
+.au-message--root {
+    border-bottom: 1px dashed rgba(var(--center-channel-color-rgb), 0.12);
+    opacity: 0.72;
+}
+
+.au-message--root .au-text {
+    -webkit-line-clamp: 2;
+}
