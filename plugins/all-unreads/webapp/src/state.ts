@@ -7,6 +7,7 @@
 import {useEffect, useState} from 'react';
 import type {Store} from 'redux';
 
+import {doneFromPreferences, type MentionUser} from './activity';
 import {collapsedThreadsOn, computeUnreads, type Channel, type UnreadChannel} from './unreads';
 
 let store: Store<any> | null = null;
@@ -23,6 +24,25 @@ const s = () => store?.getState();
 
 export function currentUserId(): string {
     return s()?.entities.users.currentUserId || '';
+}
+
+export function currentUser(): (MentionUser & {id: string}) | undefined {
+    const st = s();
+    return st?.entities.users.profiles[st.entities.users.currentUserId];
+}
+
+// Your direct and group message channels with messages since `since`, most recent first.
+export function recentDirectChannels(since: number, limit: number): Channel[] {
+    const st = s();
+    if (!st) {
+        return [];
+    }
+    const {channels, myMembers} = st.entities.channels;
+    return Object.keys(myMembers || {}).
+        map((id) => channels[id] as Channel | undefined).
+        filter((c): c is Channel => Boolean(c && (c.type === 'D' || c.type === 'G') && !c.delete_at && c.last_post_at >= since)).
+        sort((a, b) => b.last_post_at - a.last_post_at).
+        slice(0, limit);
 }
 
 export function currentTeamId(): string {
@@ -53,7 +73,24 @@ export function profile(userId: string) {
 
 // threadsKey changes whenever a followed thread gets new replies or is read (Mattermost updates
 // its thread counts and entries from websocket events), so the thread list is reloaded only then.
-export type Snapshot = {unreads: UnreadChannel[]; unreadThreads: number; threadMentions: number; threadsKey: string};
+export type Snapshot = {unreads: UnreadChannel[]; unreadThreads: number; threadMentions: number; threadsKey: string; activityKey: string; done: Record<string, number>};
+
+// activityKey changes when something may have been added to Activity: a mention, a new message
+// in a direct or group message or in the channel you're viewing, or a new reply in a thread.
+function activityKey(st: any, teamId: string): string {
+    const {channels, myMembers, currentChannelId} = st.entities.channels;
+    let mentions = 0;
+    const directs: string[] = [];
+    for (const m of Object.values<any>(myMembers || {})) {
+        mentions += m.mention_count || 0;
+        const c = channels[m.channel_id];
+        if (c && (c.type === 'D' || c.type === 'G' || c.id === currentChannelId)) {
+            directs.push(`${c.id}:${c.last_post_at}`);
+        }
+    }
+    const threads = Object.values<any>(st.entities.threads?.threads || {}).map((t) => `${t.id}:${t.last_reply_at}`);
+    return [teamId, mentions, ...directs.sort(), ...threads.sort()].join('|');
+}
 
 function threadsKey(st: any, teamId: string, counts?: {total_unread_threads?: number; total_unread_mentions?: number}): string {
     const entries = Object.values<any>(st.entities.threads?.threads || {}).
@@ -66,7 +103,7 @@ function threadsKey(st: any, teamId: string, counts?: {total_unread_threads?: nu
 function snapshot(): Snapshot {
     const st = s();
     if (!st) {
-        return {unreads: [], unreadThreads: 0, threadMentions: 0, threadsKey: ''};
+        return {unreads: [], unreadThreads: 0, threadMentions: 0, threadsKey: '', activityKey: '', done: {}};
     }
     const teamId = st.entities.teams.currentTeamId;
     const crt = collapsedThreads();
@@ -83,6 +120,8 @@ function snapshot(): Snapshot {
         unreadThreads: threadCounts?.total_unread_threads || 0,
         threadMentions: threadCounts?.total_unread_mentions || 0,
         threadsKey: crt ? threadsKey(st, teamId, threadCounts) : '',
+        activityKey: activityKey(st, teamId),
+        done: doneFromPreferences(st.entities.preferences.myPreferences),
     };
 }
 
@@ -117,6 +156,16 @@ export function channelTitle(channel: UnreadChannel['channel']): string {
         return channel.display_name || 'Group message';
     }
     return channel.display_name || channel.name;
+}
+
+// Where a message was posted: "~Town Square", "@alice" or a group's names.
+export function placeName(channelId: string): string {
+    const channel = channelById(channelId);
+    if (!channel) {
+        return 'A channel';
+    }
+    const prefix = channel.type === 'O' || channel.type === 'P' ? '~' : '';
+    return `${prefix}${channelTitle(channel)}`;
 }
 
 // Where "Open" goes: the first unread post (Mattermost scrolls there and marks the channel

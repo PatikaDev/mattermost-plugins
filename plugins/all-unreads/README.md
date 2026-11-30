@@ -26,6 +26,14 @@ read, channel by channel or all at once. Like Slack's **All Unreads**.
   Mattermost, which always marks it read) clears it. Up to 25 threads are listed, mentions
   first, with a link to the Threads view for the rest. **Mark all as read** still covers
   channels only.
+- **Activity** tab, like Slack's: your **@mentions**, new replies in **threads you follow** and
+  **direct and group messages** from the last 30 days, newest first. Unlike Mattermost's read
+  state, an item stays under **Not done** until you press **Done**, so opening it (a thread opens
+  on the right in the Threads view) never makes it disappear. A new reply or message brings a
+  done item back, showing only what's new. **All** lists done items too (**Undo done** puts one
+  back); **Mark all done** clears the list. Done marks are saved in your Mattermost preferences,
+  so they follow you to every device. Mentions are found like Mattermost's Recent mentions
+  (your username, custom mention keys and first name; not @channel, @all or @here).
 - **Live**: new messages appear in the panel as they arrive, and channels you read elsewhere drop
   out on their own.
 - **Exactly what the sidebar shows**: unread counts use the same rules as Mattermost's sidebar —

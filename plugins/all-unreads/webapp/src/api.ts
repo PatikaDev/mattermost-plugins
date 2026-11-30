@@ -58,6 +58,21 @@ export async function threadPosts(rootId: string): Promise<Post[]> {
 export const markThreadRead = (userId: string, teamId: string, threadId: string, at: number) =>
     call<unknown>('PUT', `/api/v4/users/${userId}/teams/${teamId}/threads/${threadId}/read/${at}`);
 
+// Messages matching the terms in every team, newest first (Mattermost's Recent mentions search).
+export async function searchPosts(terms: string, perPage: number): Promise<Post[]> {
+    const res = await call<{order: string[]; posts: Record<string, Post>}>('POST', '/api/v4/posts/search', {terms, is_or_search: true, include_deleted_channels: false, time_zone_offset: 0, page: 0, per_page: perPage});
+    return (res?.order || []).map((id) => res.posts[id]).filter(Boolean);
+}
+
+// Every thread you follow in a team (read or not), latest replies first.
+export const followedThreads = (userId: string, teamId: string, perPage: number) =>
+    call<{threads?: Thread[]}>('GET', `/api/v4/users/${userId}/teams/${teamId}/threads?per_page=${perPage}`);
+
+export type Preference = {user_id: string; category: string; name: string; value?: string};
+
+export const savePreferences = (userId: string, prefs: Preference[]) => call<unknown>('PUT', `/api/v4/users/${userId}/preferences`, prefs);
+export const deletePreferences = (userId: string, prefs: Preference[]) => call<unknown>('POST', `/api/v4/users/${userId}/preferences/delete`, prefs);
+
 export const usersByIds = (ids: string[]) => call<User[]>('POST', '/api/v4/users/ids', ids);
 
 export const avatarUrl = (u: {id: string; last_picture_update?: number}) => `${root()}/api/v4/users/${u.id}/image?_=${u.last_picture_update || 0}`;

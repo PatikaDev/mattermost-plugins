@@ -26,7 +26,7 @@ function changed() {
     listeners.forEach((l) => l());
 }
 
-async function loadUsers(ids: string[]) {
+export async function loadUsers(ids: string[]) {
     const missing = Array.from(new Set(ids)).filter((id) => !users.has(id) && !profile(id));
     if (!missing.length) {
         return;

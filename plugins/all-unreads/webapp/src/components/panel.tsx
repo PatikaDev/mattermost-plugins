@@ -3,64 +3,35 @@
 
 import React, {useEffect, useState} from 'react';
 
-import {avatarUrl, markRead, markThreadRead} from '../api';
+import Activity from './activity';
+import {displayName, Message} from './message';
+
+import {isDone} from '../activity';
+import {activityCache, useActivityCache} from '../activity_cache';
+import {markRead, markThreadRead} from '../api';
 import {postsCache, threadsCache, usePostsCache} from '../posts_cache';
-import {channelById, channelTitle, currentTeamId, currentTeamName, currentUserId, navigate, openPath, useSnapshot, uses24h} from '../state';
-import {threadKey, unreadKey, type Post, type Thread, type UnreadChannel} from '../unreads';
+import {channelTitle, currentTeamId, currentTeamName, currentUserId, navigate, openPath, placeName, useSnapshot, uses24h} from '../state';
+import {threadKey, unreadKey, type Thread, type UnreadChannel} from '../unreads';
 
 const SHOWN_PER_CHANNEL = 5;
 
-function when(ts: number, use24h: boolean): string {
-    const d = new Date(ts);
-    const today = new Date().toDateString() === d.toDateString();
-    const time = new Intl.DateTimeFormat(undefined, {hour: '2-digit', minute: '2-digit', hourCycle: use24h ? 'h23' : 'h12'}).format(d);
-    return today ? time : `${new Intl.DateTimeFormat(undefined, {weekday: 'short', day: 'numeric', month: 'short'}).format(d)} ${time}`;
+type Tab = 'unreads' | 'activity';
+const TAB_KEY = 'all-unreads:tab';
+
+function savedTab(): Tab {
+    try {
+        return window.localStorage.getItem(TAB_KEY) === 'activity' ? 'activity' : 'unreads';
+    } catch {
+        return 'unreads';
+    }
 }
 
-function displayName(userId: string): string {
-    const u = postsCache.user(userId);
-    if (!u) {
-        return 'Someone';
+function saveTab(tab: Tab) {
+    try {
+        window.localStorage.setItem(TAB_KEY, tab);
+    } catch {
+        // Private windows: the tab just isn't remembered.
     }
-    const full = [u.first_name, u.last_name].filter(Boolean).join(' ');
-    return full || u.nickname || u.username;
-}
-
-// The message as Mattermost renders it (mentions, emoji, links, formatting) when the host
-// exposes its renderer to plugins, plain text otherwise.
-function MessageText({post}: {post: Post}) {
-    if (!post.message && post.file_ids?.length) {
-        return <div className='au-text au-muted'>{'📎 Attachment'}</div>;
-    }
-    const utils = window.PostUtils;
-    if (utils?.formatText && utils.messageHtmlToComponent) {
-        try {
-            return <div className='au-text'>{utils.messageHtmlToComponent(utils.formatText(post.message, {atMentions: true, mentionHighlight: true}))}</div>;
-        } catch {
-            // Fall through to plain text.
-        }
-    }
-    return <div className='au-text au-text--plain'>{post.message}</div>;
-}
-
-function Message({post, use24h, root = false}: {post: Post; use24h: boolean; root?: boolean}) {
-    const user = postsCache.user(post.user_id);
-    return (
-        <li className={root ? 'au-message au-message--root' : 'au-message'}>
-            <img
-                className='au-avatar'
-                src={avatarUrl(user || {id: post.user_id})}
-                alt=''
-            />
-            <div className='au-message__body'>
-                <div className='au-message__meta'>
-                    <strong>{displayName(post.user_id)}</strong>
-                    <span className='au-muted'>{when(post.create_at, use24h)}</span>
-                </div>
-                <MessageText post={post}/>
-            </div>
-        </li>
-    );
 }
 
 function ChannelGroup({unread, use24h, busy, onMarkRead}: {unread: UnreadChannel; use24h: boolean; busy: boolean; onMarkRead: () => void}) {
@@ -130,16 +101,6 @@ function ChannelGroup({unread, use24h, busy, onMarkRead}: {unread: UnreadChannel
     );
 }
 
-// Where a thread was posted: "~Town Square", "@alice" or a group's names.
-function threadPlace(thread: Thread): string {
-    const channel = channelById(thread.post.channel_id);
-    if (!channel) {
-        return 'Thread';
-    }
-    const prefix = channel.type === 'O' || channel.type === 'P' ? '~' : '';
-    return `${prefix}${channelTitle(channel)}`;
-}
-
 // A thread's root post and its unread replies. Reading them here leaves the thread unread;
 // only Mark as read (or opening the thread in Mattermost) marks it read.
 function ThreadGroup({thread, use24h, busy, onMarkRead}: {thread: Thread; use24h: boolean; busy: boolean; onMarkRead: () => void}) {
@@ -147,7 +108,7 @@ function ThreadGroup({thread, use24h, busy, onMarkRead}: {thread: Thread; use24h
     const replies = entry?.posts || [];
     const shown = replies.slice(-SHOWN_PER_CHANNEL);
     const more = Math.max(thread.unread_replies, replies.length) - shown.length;
-    const place = threadPlace(thread);
+    const place = placeName(thread.post.channel_id);
     const open = () => navigate(`/${currentTeamName()}/threads/${thread.id}`);
 
     return (
@@ -213,9 +174,28 @@ function ThreadGroup({thread, use24h, busy, onMarkRead}: {thread: Thread; use24h
 }
 
 export default function Panel() {
-    const {unreads, unreadThreads, threadMentions, threadsKey} = useSnapshot();
+    const {unreads, unreadThreads, threadMentions, threadsKey, activityKey, done: savedDone} = useSnapshot();
     usePostsCache();
+    useActivityCache();
     const use24h = uses24h();
+
+    const [tab, setTab] = useState<Tab>(savedTab);
+    const chooseTab = (t: Tab) => {
+        setTab(t);
+        saveTab(t);
+    };
+
+    // Activity loads while the panel is open (its count shows on the tab).
+    useEffect(() => {
+        activityCache.sync(activityKey);
+    }, [activityKey]);
+    const doneSig = JSON.stringify(savedDone);
+    useEffect(() => {
+        activityCache.preferencesChanged();
+    }, [doneSig]);
+    const activity = activityCache.get();
+    const done = activityCache.done(savedDone);
+    const activityCount = activity.items.filter((i) => !isDone(i, done)).length;
 
     // Channels marked read here disappear right away; they come back if they get new messages
     // before Mattermost's own update arrives.
@@ -281,93 +261,130 @@ export default function Panel() {
 
     return (
         <div className='au-panel'>
-            <div className='au-summary'>
-                {visible.length > 0 ? (
-                    <span>{`${total} unread ${total === 1 ? 'message' : 'messages'} in ${visible.length} ${visible.length === 1 ? 'channel' : 'channels'}`}</span>
-                ) : (
-                    <span className='au-muted'>{'No unread channels'}</span>
-                )}
-                {visible.length > 0 && !confirmAll && (
-                    <button
-                        type='button'
-                        className='btn btn-sm btn-primary'
-                        disabled={busy}
-                        onClick={() => setConfirmAll(true)}
-                    >
-                        {'Mark all as read'}
-                    </button>
-                )}
+            <div
+                className='au-tabs'
+                role='tablist'
+                aria-label='All unreads'
+            >
+                <button
+                    type='button'
+                    role='tab'
+                    aria-selected={tab === 'unreads'}
+                    onClick={() => chooseTab('unreads')}
+                >
+                    {'Unreads'}
+                </button>
+                <button
+                    type='button'
+                    role='tab'
+                    aria-selected={tab === 'activity'}
+                    onClick={() => chooseTab('activity')}
+                >
+                    {'Activity'}
+                    {activityCount > 0 && <span className='au-pill'>{activityCount > 99 ? '99+' : activityCount}</span>}
+                </button>
             </div>
-            {confirmAll && (
-                <div
-                    className='au-confirm'
-                    role='alertdialog'
-                    aria-label='Mark all as read'
-                >
-                    <span>{`Mark all ${visible.length} channels as read?`}</span>
-                    <button
-                        type='button'
-                        className='btn btn-sm btn-primary'
-                        disabled={busy}
-                        onClick={() => mark(visible)}
-                    >
-                        {busy ? 'Marking…' : 'Mark as read'}
-                    </button>
-                    <button
-                        type='button'
-                        className='btn btn-sm btn-tertiary'
-                        onClick={() => setConfirmAll(false)}
-                    >
-                        {'Cancel'}
-                    </button>
-                </div>
-            )}
-            {error && <div className='au-error'>{error}</div>}
-            {visible.length === 0 && !showThreads && (
-                <div className='au-empty'>
-                    <div className='au-empty__emoji'>{'🎉'}</div>
-                    <div>{"You're all caught up"}</div>
-                </div>
-            )}
-            {visible.map((u) => (
-                <ChannelGroup
-                    key={u.channel.id}
-                    unread={u}
+            {tab === 'activity' ? (
+                <Activity
+                    items={activity.items}
+                    done={done}
+                    loading={activity.loading}
+                    loaded={activity.loaded}
+                    error={activity.error}
                     use24h={use24h}
-                    busy={busy}
-                    onMarkRead={() => mark([u])}
+                    fromPreferences={savedDone}
                 />
-            ))}
-            {showThreads && (
-                <button
-                    type='button'
-                    className='au-threads'
-                    onClick={() => navigate(`/${currentTeamName()}/threads`)}
-                >
-                    <span>{`🧵 ${threadCount} unread ${threadCount === 1 ? 'thread' : 'threads'}`}</span>
-                    {threadMentions > 0 && <span className='au-pill au-pill--mention'>{`@${threadMentions}`}</span>}
-                    <span className='au-muted'>{'Open Threads →'}</span>
-                </button>
-            )}
-            {showThreads && threadList.error && <div className='au-error'>{threadList.error}</div>}
-            {showThreads && threadList.loading && !threads.length && <div className='au-muted au-loading'>{'Loading…'}</div>}
-            {threads.map((t) => (
-                <ThreadGroup
-                    key={t.id}
-                    thread={t}
-                    use24h={use24h}
-                    busy={busy}
-                    onMarkRead={() => markThread(t)}
-                />
-            ))}
-            {showThreads && moreThreads > 0 && (
-                <button
-                    type='button'
-                    className='au-more'
-                    onClick={() => navigate(`/${currentTeamName()}/threads`)}
-                >
-                    {`+${moreThreads} more ${moreThreads === 1 ? 'thread' : 'threads'} — open Threads`}
-                </button>
+            ) : (
+                <div className='au-unreads-view'>
+                    <div className='au-summary'>
+                        {visible.length > 0 ? (
+                            <span>{`${total} unread ${total === 1 ? 'message' : 'messages'} in ${visible.length} ${visible.length === 1 ? 'channel' : 'channels'}`}</span>
+                        ) : (
+                            <span className='au-muted'>{'No unread channels'}</span>
+                        )}
+                        {visible.length > 0 && !confirmAll && (
+                            <button
+                                type='button'
+                                className='btn btn-sm btn-primary'
+                                disabled={busy}
+                                onClick={() => setConfirmAll(true)}
+                            >
+                                {'Mark all as read'}
+                            </button>
+                        )}
+                    </div>
+                    {confirmAll && (
+                        <div
+                            className='au-confirm'
+                            role='alertdialog'
+                            aria-label='Mark all as read'
+                        >
+                            <span>{`Mark all ${visible.length} channels as read?`}</span>
+                            <button
+                                type='button'
+                                className='btn btn-sm btn-primary'
+                                disabled={busy}
+                                onClick={() => mark(visible)}
+                            >
+                                {busy ? 'Marking…' : 'Mark as read'}
+                            </button>
+                            <button
+                                type='button'
+                                className='btn btn-sm btn-tertiary'
+                                onClick={() => setConfirmAll(false)}
+                            >
+                                {'Cancel'}
+                            </button>
+                        </div>
+                    )}
+                    {error && <div className='au-error'>{error}</div>}
+                    {visible.length === 0 && !showThreads && (
+                        <div className='au-empty'>
+                            <div className='au-empty__emoji'>{'🎉'}</div>
+                            <div>{"You're all caught up"}</div>
+                        </div>
+                    )}
+                    {visible.map((u) => (
+                        <ChannelGroup
+                            key={u.channel.id}
+                            unread={u}
+                            use24h={use24h}
+                            busy={busy}
+                            onMarkRead={() => mark([u])}
+                        />
+                    ))}
+                    {showThreads && (
+                        <button
+                            type='button'
+                            className='au-threads'
+                            onClick={() => navigate(`/${currentTeamName()}/threads`)}
+                        >
+                            <span>{`🧵 ${threadCount} unread ${threadCount === 1 ? 'thread' : 'threads'}`}</span>
+                            {threadMentions > 0 && <span className='au-pill au-pill--mention'>{`@${threadMentions}`}</span>}
+                            <span className='au-muted'>{'Open Threads →'}</span>
+                        </button>
+                    )}
+                    {showThreads && threadList.error && <div className='au-error'>{threadList.error}</div>}
+                    {showThreads && threadList.loading && !threads.length && <div className='au-muted au-loading'>{'Loading…'}</div>}
+                    {threads.map((t) => (
+                        <ThreadGroup
+                            key={t.id}
+                            thread={t}
+                            use24h={use24h}
+                            busy={busy}
+                            onMarkRead={() => markThread(t)}
+                        />
+                    ))}
+                    {showThreads && moreThreads > 0 && (
+                        <button
+                            type='button'
+                            className='au-more'
+                            onClick={() => navigate(`/${currentTeamName()}/threads`)}
+                        >
+                            {`+${moreThreads} more ${moreThreads === 1 ? 'thread' : 'threads'} — open Threads`}
+                        </button>
+                    )}
+                </div>
             )}
         </div>
     );

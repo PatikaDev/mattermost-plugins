@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] — 2026-11-30
+
+### Added
+- **Activity** tab next to Unreads: mentions, replies in threads you follow, and direct and
+  group messages from the last 30 days. An item stays under **Not done** until you mark it
+  **Done**, even after you open it; new messages bring it back. **All** shows done items with
+  **Undo done**, and **Mark all done** clears the list. Done marks are saved as Mattermost
+  preferences, so they sync across devices.
+
 ## [1.1.1] — 2026-11-30
 
 ### Changed

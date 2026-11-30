@@ -25,6 +25,22 @@ async function threadState(page: Page, rootId: string) {
     return api(page, 'GET', `/users/me/teams/${team.id}/threads/${rootId}`);
 }
 
+// The panel, opening it if a navigation closed it.
+async function ensurePanel(page: Page) {
+    const panel = page.locator('.au-panel');
+    if (!(await panel.isVisible())) {
+        await page.getByRole('button', {name: /All unreads/}).first().click();
+    }
+    await expect(panel).toBeVisible();
+    return panel;
+}
+
+async function openActivity(page: Page) {
+    const panel = await ensurePanel(page);
+    await panel.getByRole('tab', {name: /Activity/}).click();
+    return panel;
+}
+
 async function openPanel(page: Page) {
     await page.getByRole('button', {name: /All unreads/}).first().click();
     const panel = page.locator('.au-panel');
@@ -155,5 +171,67 @@ test.describe('All unreads', () => {
         await thread.getByRole('button', {name: 'Mark as read'}).click();
         await expect(thread).toHaveCount(0);
         await waitFor(async () => (await threadState(page, root.id)).unread_replies === 0, 20_000);
+    });
+
+    test('Activity keeps a mention after it is opened, until it is marked done', async ({page, browser}) => {
+        const {member, channels} = await setup(page, browser, ['review']);
+        const text = `@admin please review the deck ${Date.now()}`;
+        await post(member.page, channels.review.id, text);
+        await member.context.close();
+
+        await page.reload();
+        await expect(page.locator('#post_textbox')).toBeVisible();
+        let panel = await openPanel(page);
+        await expect(panel.getByRole('tab', {name: /Activity/})).toContainText(/\d/, {timeout: 20_000}); // the count
+        panel = await openActivity(page);
+        const card = panel.getByRole('region', {name: `Mention in ~${channels.review.display_name}`});
+        await expect(card).toContainText('please review the deck', {timeout: 20_000});
+
+        // Opening it reads the channel in Mattermost, but the mention stays in Activity.
+        await card.getByRole('button', {name: 'Open'}).click();
+        await expect(page.locator('.post-message__text').filter({hasText: 'please review the deck'}).first()).toBeVisible();
+        panel = await openActivity(page);
+        await page.waitForTimeout(3000); // reloads after a change are delayed by 2 s
+        await expect(panel.getByRole('region', {name: `Mention in ~${channels.review.display_name}`})).toContainText('please review the deck');
+
+        // Done: gone from "Not done", still listed (and undoable) under "All"; saved for every device.
+        await panel.getByRole('region', {name: `Mention in ~${channels.review.display_name}`}).getByRole('button', {name: 'Done'}).click();
+        await expect(panel.getByRole('region', {name: `Mention in ~${channels.review.display_name}`})).toHaveCount(0);
+        await waitFor(async () => {
+            const prefs = await api(page, 'GET', '/users/me/preferences/pp_all_unreads_done');
+            return Array.isArray(prefs) && prefs.some((x: any) => x.name.startsWith('m:'));
+        }, 20_000);
+        await panel.getByRole('button', {name: 'All', exact: true}).click();
+        const doneCard = panel.getByRole('region', {name: `Mention in ~${channels.review.display_name}`});
+        await doneCard.getByRole('button', {name: 'Undo done'}).click();
+        await panel.getByRole('button', {name: /Not done/}).click();
+        await expect(panel.getByRole('region', {name: `Mention in ~${channels.review.display_name}`})).toBeVisible();
+    });
+
+    test('a followed thread marked done comes back with only the new reply', async ({page, browser}) => {
+        const {member, channels} = await setup(page, browser, ['ops']);
+        const root = await post(page, channels.ops.id, `Deploy checklist ${Date.now()}`);
+        await post(member.page, channels.ops.id, 'Step one is finished', root.id);
+
+        const panel = await openActivity(page);
+        const card = panel.getByRole('region', {name: `Thread in ~${channels.ops.display_name}`});
+        await expect(card).toContainText('Step one is finished', {timeout: 20_000});
+        await card.getByRole('button', {name: 'Done'}).click();
+        await expect(card).toHaveCount(0);
+
+        await post(member.page, channels.ops.id, 'Step two is finished', root.id);
+        await member.context.close();
+        await expect(card).toContainText('Step two is finished', {timeout: 20_000});
+        await expect(card).not.toContainText('Step one is finished');
+    });
+
+    test('direct messages are in Activity', async ({page, browser}) => {
+        const {me, member} = await setup(page, browser, []);
+        const dm = await api(page, 'POST', '/channels/direct', [me.id, member.me.id]);
+        await post(member.page, dm.id, 'Can you call me back?');
+        await member.context.close();
+
+        const panel = await openActivity(page);
+        await expect(panel.getByRole('region', {name: 'Message in @member'})).toContainText('Can you call me back?', {timeout: 20_000});
     });
 });
