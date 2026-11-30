@@ -13,7 +13,7 @@ import {sendToChannel} from './api';
 import {canSendToChannel, markPost, markSentFromMenu} from './broadcast';
 import AlsoSendToggle from './components/also_send_toggle';
 import CreateButton from './components/create_button';
-import {BellIcon} from './components/icons';
+import {RemindersAppIcon} from './components/icons';
 import RemindersPanel from './components/reminders_panel';
 import ShortcutChips from './components/shortcut_chips';
 import Toast from './components/toast';
@@ -61,7 +61,7 @@ export default class Plugin {
         // The "Reminders" panel, opened from the app bar / channel header.
         const {showRHSPlugin, toggleRHSPlugin} = registry.registerRightHandSidebarComponent(RemindersPanel, 'Reminders');
         registry.registerChannelHeaderButtonAction(
-            <BellIcon label='Reminders'/>,
+            <RemindersAppIcon label='Reminders'/>,
             () => dispatch(toggleRHSPlugin),
             'Reminders',
             'Reminders',

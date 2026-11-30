@@ -5,7 +5,7 @@ import React from 'react';
 
 import {useSnapshot} from '../state';
 
-// The app bar icon, with the number of unread channels (mention colours when someone mentioned
+// The app bar icon (a full-colour inbox, like the Google Meet logo next to it), with the number of unread channels (mention colours when someone mentioned
 // you, like the sidebar's badges).
 // Mattermost styles every <span> inside an app-bar icon as a 24px white disc (for image icons)
 // and clips the icon box to 24×24, so this uses a <div> and keeps the badge inside the box.
@@ -18,19 +18,39 @@ export default function AppBarIcon() {
     return (
         <div className='au-appbar'>
             <svg
-                width={18}
-                height={18}
+                width={20}
+                height={20}
                 viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth='2'
-                strokeLinecap='round'
-                strokeLinejoin='round'
                 role='img'
                 aria-label={count ? `All unreads, ${count} unread channels` : 'All unreads'}
             >
-                <path d='M4 13h4l2 3h4l2-3h4'/>
-                <path d='M5.5 5h13L20 13v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5z'/>
+                <rect
+                    x='6.5'
+                    y='2'
+                    width='11'
+                    height='9'
+                    rx='1.8'
+                    fill='#34A853'
+                />
+                <rect
+                    x='4.5'
+                    y='5'
+                    width='15'
+                    height='9'
+                    rx='1.8'
+                    fill='#FBBC04'
+                />
+                <path
+                    d='M7.5 8.2h9M7.5 10.8h6'
+                    stroke='#fff'
+                    strokeWidth='1.5'
+                    strokeLinecap='round'
+                    opacity='0.9'
+                />
+                <path
+                    d='M2.5 13h5.2l1.6 2.6h5.4l1.6-2.6h5.2v5.5a2.5 2.5 0 0 1-2.5 2.5H5a2.5 2.5 0 0 1-2.5-2.5z'
+                    fill='#1A73E8'
+                />
             </svg>
             {count > 0 && (
                 <b

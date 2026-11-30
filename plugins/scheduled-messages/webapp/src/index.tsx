@@ -9,7 +9,7 @@ import type {GlobalState} from '@mattermost/types/store';
 
 import type {PluginRegistry} from 'types/mattermost-webapp';
 
-import {ClockIcon} from './components/icons';
+import {ScheduledAppIcon} from './components/icons';
 import Panel from './components/panel';
 import Root from './components/root';
 import ScheduleButton from './components/schedule_button';
@@ -41,7 +41,7 @@ export default class Plugin {
         // The "Scheduled messages" panel, opened from the channel header / app bar.
         const {showRHSPlugin, toggleRHSPlugin} = registry.registerRightHandSidebarComponent(Panel, 'Scheduled messages');
         registry.registerChannelHeaderButtonAction(
-            <ClockIcon label='Scheduled messages'/>,
+            <ScheduledAppIcon label='Scheduled messages'/>,
             () => dispatch(toggleRHSPlugin),
             'Scheduled messages',
             'Scheduled messages',

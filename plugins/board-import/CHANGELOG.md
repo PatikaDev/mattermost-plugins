@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-11-30
+
+### Changed
+- The app bar icon is now a full-colour board with a download badge (the Boards toolbar button keeps its outline icon).
+
 ## [1.0.0] — 2026-11-17
 
 ### Added

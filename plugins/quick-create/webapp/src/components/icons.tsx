@@ -64,3 +64,38 @@ export const BellIcon = ({size, label}: {size?: number; label?: string}) => (
         <path d='M10 20a2 2 0 0 0 4 0'/>
     </Icon>
 );
+
+// The Reminders app bar icon: a full-colour bell (menus keep the outline BellIcon).
+export const RemindersAppIcon = ({label}: {label: string}) => (
+    <svg
+        width={20}
+        height={20}
+        viewBox='0 0 24 24'
+        role='img'
+        aria-label={label}
+    >
+        <path
+            d='M3.3 8.6a8.4 8.4 0 0 1 2.4-4.4M20.7 8.6a8.4 8.4 0 0 0-2.4-4.4'
+            fill='none'
+            stroke='#4C8DF6'
+            strokeWidth='1.7'
+            strokeLinecap='round'
+        />
+        <path
+            d='M9.8 19.2a2.2 2.2 0 0 0 4.4 0z'
+            fill='#E8590C'
+        />
+        <path
+            d='M12 2.8a1.3 1.3 0 0 1 1.3 1.3v.6A6 6 0 0 1 18 10.6v4.3l1.6 2.2a.8.8 0 0 1-.65 1.3H5.05a.8.8 0 0 1-.65-1.3L6 14.9v-4.3a6 6 0 0 1 4.7-5.9v-.6A1.3 1.3 0 0 1 12 2.8z'
+            fill='#FFB300'
+        />
+        <path
+            d='M8.4 11a3.7 3.7 0 0 1 2.3-3.4'
+            fill='none'
+            stroke='#fff'
+            strokeWidth='1.4'
+            strokeLinecap='round'
+            opacity='0.75'
+        />
+    </svg>
+);

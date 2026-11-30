@@ -89,21 +89,19 @@ function BoardsToolbarButton() {
     ), spot.host);
 }
 
-// label names the icon when it stands alone (the app bar); next to text it's hidden.
-export function ImportIcon({label}: {label?: string}) {
+// Next to the button's text, so hidden from screen readers.
+function ImportIcon() {
     return (
         <svg
-            width={label ? 18 : 16}
-            height={label ? 18 : 16}
+            width={16}
+            height={16}
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'
             strokeWidth='2'
             strokeLinecap='round'
             strokeLinejoin='round'
-            role={label ? 'img' : undefined}
-            aria-label={label}
-            aria-hidden={label ? undefined : true}
+            aria-hidden={true}
         >
             <path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/>
             <polyline points='7 10 12 15 17 10'/>

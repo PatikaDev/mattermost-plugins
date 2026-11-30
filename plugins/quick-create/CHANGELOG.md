@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.3.1] — 2026-11-30
+
+### Changed
+- The Reminders app bar icon is now a full-colour bell (the ⊕ menu keeps its outline icons).
+
 ## [1.3.0] — 2026-11-19
 
 ### Added

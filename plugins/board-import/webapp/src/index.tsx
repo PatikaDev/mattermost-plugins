@@ -6,7 +6,8 @@ import React from 'react';
 
 import type {PluginRegistry} from 'types/mattermost-webapp';
 
-import Root, {ImportIcon} from './components/root';
+import AppBarIcon from './components/app_bar_icon';
+import Root from './components/root';
 import {closeDialog, openDialog} from './dialog_state';
 
 import './styles.css';
@@ -47,7 +48,7 @@ export default class Plugin {
         // In Channels: an app bar button that asks which board to import into. Mattermost renders
         // app bar items as an unlabeled button around the icon, so the icon carries the name.
         registry.registerChannelHeaderButtonAction(
-            <ImportIcon label='Import cards into a board'/>,
+            <AppBarIcon label='Import cards into a board'/>,
             () => openDialog({teamId: store.getState().entities.teams.currentTeamId}),
             'Import cards into a board',
             'Import cards into a board',
