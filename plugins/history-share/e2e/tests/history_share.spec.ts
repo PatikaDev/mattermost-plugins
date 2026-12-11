@@ -54,13 +54,13 @@ test('Add Members, then Include history: the new person sees the earlier message
     await expect(dialog(page)).toContainText(`${c.username} can't see your earlier messages`);
     const name = dialog(page).getByLabel('Channel name');
     await expect(name).not.toHaveValue('');
-    await name.fill('Plan room');
+    await name.fill(`Plan room ${c.username}`);
     await dialog(page).getByRole('button', {name: 'Include history'}).click();
 
-    await page.waitForURL(/\/channels\/plan-room/);
+    await page.waitForURL(new RegExp(`/channels/plan-room-${c.username}$`));
     await expect(dialog(page)).toBeHidden();
     const converted = await api<Channel>(page, 'GET', `/channels/${old.id}`);
-    expect(converted).toMatchObject({type: 'P', name: 'plan-room', display_name: 'Plan room'});
+    expect(converted).toMatchObject({type: 'P', name: `plan-room-${c.username}`, display_name: `Plan room ${c.username}`});
     const membership = await api(page, 'GET', `/channels/${old.id}/members/${c.id}`);
     expect(membership.user_id).toBe(c.id);
 
@@ -69,7 +69,7 @@ test('Add Members, then Include history: the new person sees the earlier message
     expect(hidden.some((p) => p.value === 'false' && p.name !== old.id)).toBe(true);
 
     const newcomer = await newSession(browser, c.username);
-    await newcomer.page.goto(`/${TEAM}/channels/plan-room`);
+    await newcomer.page.goto(`/${TEAM}/channels/plan-room-${c.username}`);
     await expect(message(newcomer.page, 'Before you joined: plan A')).toBeVisible();
     await newcomer.context.close();
 });

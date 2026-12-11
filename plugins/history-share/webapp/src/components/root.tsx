@@ -59,10 +59,19 @@ function ShareDialog({offer, users}: {offer: Offer; users: Record<string, User>}
         }
     }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
+    // Capture phase: Mattermost's own handlers (the message box's, for one) can stop Escape
+    // before it bubbles up to the document, and they shouldn't act on it while the dialog is open.
     useEffect(() => {
-        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !busy && closeDialog();
-        document.addEventListener('keydown', onKey);
-        return () => document.removeEventListener('keydown', onKey);
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') {
+                e.stopPropagation();
+                if (!busy) {
+                    closeDialog();
+                }
+            }
+        };
+        document.addEventListener('keydown', onKey, true);
+        return () => document.removeEventListener('keydown', onKey, true);
     }, [busy]);
 
     const submit = async () => {
@@ -104,6 +113,7 @@ function ShareDialog({offer, users}: {offer: Offer; users: Record<string, User>}
                 <label className='hs-field'>
                     <span className='hs-field__label'>{'Channel name'}</span>
                     <input
+                        autoFocus={true}
                         value={displayName}
                         maxLength={64}
                         disabled={busy}
