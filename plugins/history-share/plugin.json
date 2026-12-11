@@ -1,0 +1,17 @@
+{
+    "id": "dev.patika.history-share",
+    "name": "Share History",
+    "description": "When you add people to a group message, offers to keep the conversation history: the group becomes a private channel and the new people see everything, like Slack.",
+    "homepage_url": "https://github.com/PatikaDev/mattermost-plugins/tree/main/plugins/history-share",
+    "support_url": "https://github.com/PatikaDev/mattermost-plugins/issues",
+    "icon_path": "assets/history-share-icon.svg",
+    "min_server_version": "10.11.0",
+    "webapp": {
+        "bundle_path": "webapp/dist/main.js"
+    },
+    "settings_schema": {
+        "header": "",
+        "footer": "",
+        "settings": []
+    }
+}

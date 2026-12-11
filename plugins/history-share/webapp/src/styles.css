@@ -1,0 +1,89 @@
+/* Copyright (c) 2026-present Patika. All Rights Reserved. See LICENSE for license information. */
+
+.hs-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.hs-dialog {
+    width: min(460px, calc(100vw - 32px));
+    padding: 24px;
+    border-radius: 8px;
+    background: var(--center-channel-bg);
+    color: var(--center-channel-color);
+    box-shadow: 0 20px 32px rgba(0, 0, 0, 0.12);
+}
+
+.hs-dialog h2 {
+    margin: 0 0 12px;
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.hs-dialog p {
+    margin: 0 0 12px;
+}
+
+.hs-muted {
+    color: rgba(var(--center-channel-color-rgb), 0.72);
+    font-size: 13px;
+}
+
+.hs-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0 0;
+    font-weight: normal;
+}
+
+.hs-field__label {
+    font-weight: 600;
+}
+
+.hs-field input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+    border-radius: 4px;
+    background: var(--center-channel-bg);
+    color: inherit;
+    color-scheme: light dark;
+    font-size: 14px;
+}
+
+.hs-error {
+    color: var(--error-text);
+}
+
+.hs-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+/* Floats just under the channel header while you're in the group (the newest messages, at the
+   bottom, stay uncovered); below Mattermost's modals (1040+). */
+.hs-bar {
+    position: fixed;
+    top: 150px;
+    left: 50%;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 32px);
+    padding: 10px 14px;
+    transform: translateX(-50%);
+    border: 1px solid rgba(var(--center-channel-color-rgb), 0.16);
+    border-radius: 8px;
+    background: var(--center-channel-bg);
+    color: var(--center-channel-color);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
