@@ -69,6 +69,7 @@ type fakeMM struct {
 	channels map[string]*model.Channel
 	members  map[string]*model.ChannelMember // channelID/userID
 	prefs    map[string]string
+	botMuted map[string]bool
 	dms      []dm
 }
 
@@ -94,8 +95,9 @@ func newFakeMM() *fakeMM {
 			"town": {Id: "town", Name: "town-square", Type: model.ChannelTypeOpen},
 			"dm":   {Id: "dm", Name: "alice__bob", Type: model.ChannelTypeDirect},
 		},
-		members: map[string]*model.ChannelMember{},
-		prefs:   map[string]string{},
+		members:  map[string]*model.ChannelMember{},
+		prefs:    map[string]string{},
+		botMuted: map[string]bool{},
 	}
 	for _, ch := range []string{"town", "dm"} {
 		f.members[ch+"/alice"] = &model.ChannelMember{ChannelId: ch, UserId: "alice", NotifyProps: model.StringMap{model.MarkUnreadNotifyProp: model.ChannelMarkUnreadAll}}
@@ -137,6 +139,8 @@ func (f *fakeMM) BotDM(userID, message string) error {
 	f.dms = append(f.dms, dm{userID, message})
 	return nil
 }
+
+func (f *fakeMM) BotDMMuted(userID string) bool { return f.botMuted[userID] }
 
 func (f *fakeMM) SiteURL() string { return "https://team.example.com/" }
 
@@ -286,6 +290,20 @@ func TestMutedOrLeftChannelIsSkipped(t *testing.T) {
 	react(s, "bob", "p1", "+1")
 	flushLater(s, clock)
 	assert.Empty(t, mm.dms, "left the channel")
+}
+
+func TestMutedBotDMStopsEverything(t *testing.T) {
+	s, _, mm, clock := newTestService()
+	mm.botMuted["alice"] = true
+	react(s, "bob", "p1", "+1")
+	react(s, "cem", "dmpost", "tada")
+	flushLater(s, clock)
+	assert.Empty(t, mm.dms, "muted the bot's DM")
+
+	mm.botMuted["alice"] = false
+	react(s, "bob", "p1", "+1")
+	flushLater(s, clock)
+	assert.Len(t, mm.dms, 1, "unmuted again")
 }
 
 func TestAttachmentOnlyPostAndLongTextAreQuotedSensibly(t *testing.T) {

@@ -26,6 +26,8 @@ type Mattermost interface {
 	Preference(userID string) string
 	// BotDM sends a direct message from the plugin's bot.
 	BotDM(userID, message string) error
+	// BotDMMuted reports whether the user muted their direct message with the plugin's bot.
+	BotDMMuted(userID string) bool
 	SiteURL() string
 }
 

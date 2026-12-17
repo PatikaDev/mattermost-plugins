@@ -150,6 +150,11 @@ func (s *Service) deliver(p *Pending) {
 	if err != nil || post == nil || post.DeleteAt != 0 {
 		return
 	}
+	// A muted bot DM still counts as unread and notifies in Mattermost, so muting the bot
+	// means "no reaction notifications at all".
+	if s.mm.BotDMMuted(p.AuthorID) {
+		return
+	}
 	if err := s.mm.BotDM(p.AuthorID, s.message(p, post, channel)); err != nil {
 		s.log("Failed to send reaction notification", "post_id", p.PostID, "error", err.Error())
 	}

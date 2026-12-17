@@ -82,6 +82,29 @@ test.describe('Reaction notifications', () => {
         expect((await botMessages(page)).some((m) => m.includes(post.message))).toBe(false);
     });
 
+    test('muting the reactions bot sends nothing', async ({page, browser}) => {
+        const me = await api(page, 'GET', '/users/me');
+        const bot = await api(page, 'GET', '/users/username/reactions');
+        const dm = await api(page, 'POST', '/channels/direct', [me.id, bot.id]);
+        const mute = (markUnread: string) => api(page, 'PUT', `/channels/${dm.id}/members/${me.id}/notify_props`, {channel_id: dm.id, user_id: me.id, mark_unread: markUnread});
+        await mute('mention');
+
+        const town = await api(page, 'GET', `/teams/name/${TEAM}/channels/name/town-square`);
+        const post = await api(page, 'POST', '/posts', {channel_id: town.id, message: `bot muted ${Date.now()}`});
+        const {context, page: mPage} = await newSession(browser, 'member');
+        const member = await api(mPage, 'GET', '/users/me');
+        await api(mPage, 'POST', '/reactions', {user_id: member.id, post_id: post.id, emoji_name: 'smile'});
+        await context.close();
+
+        // One full grouping window plus a send round.
+        await page.waitForTimeout(100_000);
+        try {
+            expect((await botMessages(page)).some((m) => m.includes(post.message))).toBe(false);
+        } finally {
+            await mute('all');
+        }
+    });
+
     test('Settings → Reaction Notifications saves the choice', async ({page}) => {
         await page.goto(`/${TEAM}/channels/town-square`);
         await page.getByRole('button', {name: 'Settings'}).first().click();

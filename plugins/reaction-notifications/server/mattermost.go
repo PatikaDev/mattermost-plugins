@@ -57,6 +57,21 @@ func (a mattermostAdapter) BotDM(userID, message string) error {
 	return a.p.client.Post.DM(a.p.botID, userID, &model.Post{Message: message})
 }
 
+func (a mattermostAdapter) BotDMMuted(userID string) bool {
+	if a.p.botID == "" {
+		return false
+	}
+	channel, err := a.p.client.Channel.GetDirect(a.p.botID, userID)
+	if err != nil || channel == nil {
+		return false
+	}
+	member, err := a.p.client.Channel.GetMember(channel.Id, userID)
+	if err != nil || member == nil {
+		return false
+	}
+	return member.NotifyProps[model.MarkUnreadNotifyProp] == model.ChannelMarkUnreadMention
+}
+
 func (a mattermostAdapter) SiteURL() string {
 	if cfg := a.p.API.GetConfig(); cfg != nil && cfg.ServiceSettings.SiteURL != nil {
 		return *cfg.ServiceSettings.SiteURL

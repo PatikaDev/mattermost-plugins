@@ -20,7 +20,8 @@ gap with a short, grouped direct message from a *Reactions* bot.
 - **Quiet by design:** no notification for your own reactions, for bots, for system messages,
   for channels you've muted or left, or for a reaction that was taken back within the minute.
 - **Your choice** in **Settings → Reaction Notifications**: for all your messages (default),
-  only in direct and group messages, or off.
+  only in direct and group messages, or off. **Muting your direct message with the `reactions`
+  bot** turns them off too.
 
 ![Settings → Reaction Notifications](docs/images/settings.png)
 
@@ -51,7 +52,7 @@ once to see the new Settings tab). There is nothing for admins to configure.
 - Reactions are only collected for that minute; nothing else is stored. Deleting the plugin's
   bot DM doesn't affect the reactions themselves.
 - A notification is skipped if, by the time it is sent, the message was deleted, the author left
-  or muted the channel, or turned notifications off.
+  or muted the channel, muted the `reactions` bot, or turned notifications off.
 
 ## How it works
 

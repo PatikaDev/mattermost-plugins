@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] — 2026-12-17
+
+### Changed
+- Muting your direct message with the `reactions` bot now stops reaction notifications
+  completely. Before, the bot kept sending them, and Mattermost still counted a muted direct
+  message as unread and notified you.
+
 ## [1.0.1] — 2026-10-15
 
 ### Fixed
